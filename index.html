@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#382719"><title>Zala Hujra | QR Menu &amp; Ordering</title>
+<style>
+:root{--wood:#382719;--deep:#24180f;--tan:#d8b987;--cream:#f6eedf;--muted:#cbb99e;--green:#287b43;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:#1d140e}
+body{margin:0;background:radial-gradient(ellipse at top,#6a482d 0,#2b1d13 60%,#1d140e 100%);color:var(--cream);font-family:Georgia,'Times New Roman',serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.wrap{max-width:720px;margin:auto;padding:16px}
+.hero{border:1px solid #a78355;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#4a3320,#24180f);text-align:center;padding:38px 16px 30px;box-shadow:0 18px 45px #0008}
+.mountain{font-size:30px;letter-spacing:8px;color:var(--tan)}
+h1{font-size:clamp(34px,9vw,54px);letter-spacing:4px;margin:10px 0 4px;color:#f0d7ad}
+.pashto{font-size:25px;margin:5px 0;color:#e7d0ad;direction:rtl}
+.tag{font:12px Arial,sans-serif;letter-spacing:2px;color:#d6c1a1}
+.intro{text-align:center;color:#dfc9a7;margin:20px 0 12px;font-size:15px}
+.table-pill{margin:0 auto 20px;display:table;padding:9px 16px;border:1px solid #c49b65;border-radius:30px;color:#f4dfbd;font:bold 14px Arial,sans-serif}
+.section{margin:22px 0 10px;color:#e7c997;font:bold 13px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase}
+.menu{border:1px solid #866644;border-radius:18px;overflow:hidden;background:#f3ead9;color:#382719}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-bottom:1px solid #d8c7ad}
+.item:last-child{border:0}
+.name{font-size:18px;font-weight:bold}
+.ps{display:block;font-size:15px;color:#6a4d33;margin-top:4px;direction:rtl;text-align:left}
+.price{white-space:nowrap;font:bold 16px Arial,sans-serif;color:#5b3b20}
+.qty{display:flex;align-items:center;gap:10px;margin-top:9px;font:14px Arial,sans-serif}
+.qty button{width:44px;height:44px;border:0;border-radius:50%;background:#6b482d;color:#fff;font-size:22px;cursor:pointer}
+.qty output{min-width:18px;text-align:center;font-weight:bold}
+.total{display:flex;justify-content:space-between;margin-top:18px;padding:14px 16px;border:1px solid #c49b65;border-radius:14px;font:bold 16px Arial,sans-serif;color:#f4dfbd}
+.order{display:block;width:100%;margin-top:12px;padding:16px;border:0;border-radius:14px;background:var(--green);color:#fff;font:bold 16px Arial,sans-serif;cursor:pointer;text-align:center;text-decoration:none}
+.msg{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;background:#5a2a1c;color:#ffe3d6;font:14px Arial,sans-serif}
+.hint{text-align:center;color:#d4bd9c;font:12px Arial,sans-serif;margin:9px 0}
+.footer{text-align:center;margin:24px 0 12px;color:#d9c4a2}
+.footer strong{display:block;font-size:20px;letter-spacing:2px;color:#f0d7ad}
+.contact{display:inline-block;margin-top:12px;padding:12px 16px;border:1px solid #c49b65;border-radius:30px;color:#f2dfc2;text-decoration:none;font:14px Arial,sans-serif}
+.note{font:12px Arial,sans-serif;color:#bba487;margin-top:14px}
+</style></head>
+<body><main class="wrap">
+<header class="hero"><div class="mountain">⌁ ▲ ⌁</div><h1>ZALA HUJRA</h1><div class="pashto">زلا حجرہ</div><div class="tag">TRADITION · HOSPITALITY · CULTURE</div></header>
+<p class="intro">Welcome — ښه راغلاست<br>Enjoy traditional taste and Pashtun hospitality.</p>
+<div class="table-pill" id="tableLabel">TABLE · مېز</div>
+<div class="section">Our Menu · زمونږ مېنو</div>
+<section class="menu" id="menu" aria-label="Menu"></section>
+<div class="total"><span>Total</span><span id="total">Rs. 0</span></div>
+<button class="order" onclick="sendOrder()">Place Order · فرمایش ورکړئ</button>
+<div class="msg" id="msg" role="alert"></div>
+<div class="msg" id="summary" style="background:#1f3d27;color:#e6f5ea;white-space:pre-line"></div>
+<p class="hint">Choose quantities, then tap Place Order. Our staff will bring it to your table.</p>
+<footer class="footer"><strong>ZALA HUJRA · زلا حجرہ</strong><div class="note">Prices in Pakistani Rupees · بیې په پاکستانۍ روپۍ</div></footer>
+</main>
+<script>
+const items=[
+{n:'Chai',p:'چای',v:150},{n:'Qehwa',p:'قهوه',v:70},{n:'Namkeen',p:'نمکین',v:400},
+{n:'Makai Roti',p:'د جوارو ډوډۍ',v:60},{n:'Saag',p:'ساګ',v:150}];
+const qty={};items.forEach((i,k)=>qty[k]=0);
+const menu=document.getElementById('menu');
+items.forEach((i,k)=>{
+const d=document.createElement('div');d.className='item';
+d.innerHTML='<div><span class="name">'+i.n+'</span><span class="ps">'+i.p+'</span><div class="qty"><button aria-label="Decrease '+i.n+'" data-k="'+k+'" data-d="-1">−</button><output id="q'+k+'">0</output><button aria-label="Increase '+i.n+'" data-k="'+k+'" data-d="1">+</button></div></div><div class="price">Rs. '+i.v+'</div>';
+menu.appendChild(d);});
+menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;qty[k]=Math.max(0,qty[k]+Number(b.dataset.d));document.getElementById('q'+k).textContent=qty[k];updateTotal();});
+function updateTotal(){let t=0;items.forEach((i,k)=>t+=qty[k]*i.v);document.getElementById('total').textContent='Rs. '+t;}
+function getTable(){
+let raw=null;
+const h=location.hash.match(/^#table-(\d{1,2})$/);
+if(h)raw=h[1];
+else{try{raw=new URLSearchParams(location.search).get('table');}catch(e){}}
+return raw&&/^([1-9]|10)$/.test(raw)?Number(raw):null;}
+const table=getTable();
+document.getElementById('tableLabel').textContent=table?('TABLE '+String(table).padStart(2,'0')+' · مېز '+table):'PLEASE SCAN YOUR TABLE QR · د خپل مېز QR سکین کړئ';
+function showMsg(t){const m=document.getElementById('msg');m.textContent=t;m.style.display='block';}
+async function sendOrder(){
+document.getElementById('msg').style.display='none';document.getElementById('summary').style.display='none';
+const chosen=items.map((i,k)=>({i,n:qty[k]})).filter(x=>x.n>0);
+if(!chosen.length){showMsg('Please select at least one item. مهرباني وکړئ لږ تر لږه یو شی وټاکئ.');return;}
+if(!table){showMsg('Please scan the QR code placed on your table so we can identify your table number.');return;}
+if(!navigator.onLine){showMsg('No internet connection. Please connect to the internet or call our staff.');return;}
+let total=0;const list=chosen.map(x=>{total+=x.n*x.i.v;return {name:x.i.n,qty:x.n,price:x.i.v};});
+const btn=document.querySelector('.order');btn.disabled=true;btn.style.opacity='.6';
+try{
+if(!window.placeOrder)throw new Error('not ready');
+await Promise.race([window.placeOrder({table:table,items:list,total:total}),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),15000))]);
+items.forEach((i,k)=>{qty[k]=0;document.getElementById('q'+k).textContent=0;});updateTotal();
+const sm=document.getElementById('summary');sm.textContent='Order received! Table '+String(table).padStart(2,'0')+' · Total Rs. '+total+'\nشکریه، ستاسو فرمایش ترلاسه شو.';sm.style.display='block';
+}catch(e){showMsg('Order could not be sent. Please try again or call our staff.');}
+btn.disabled=false;btn.style.opacity='1';}
+</script><script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getFirestore,collection,addDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const firebaseConfig = {
+  apiKey: "AIzaSyCoEnlf51NtglV6UVB-gDybYi9gzEVANqo",
+  authDomain: "zala-hujra.firebaseapp.com",
+  projectId: "zala-hujra",
+  storageBucket: "zala-hujra.firebasestorage.app",
+  messagingSenderId: "165917951600",
+  appId: "1:165917951600:web:f9f3a8ff4c13640a1016b5"
+};
+const db=getFirestore(initializeApp(firebaseConfig));
+window.placeOrder=(o)=>addDoc(collection(db,'orders'),{table:o.table,items:o.items,total:o.total,status:'new',createdAt:serverTimestamp()});
+</script>
+</body></html>
