@@ -15,10 +15,11 @@ button{padding:14px 18px;border:0;border-radius:10px;background:#287b43;color:#f
 ul{margin:8px 0;padding-left:20px;font-size:17px}.tot{font-weight:bold}
 .acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;padding:12px;font-size:15px}
 .acts .prep{background:#b8860b}.err{color:#ffb4a0;margin:8px 0}.empty{text-align:center;color:#cbb99e;margin:40px 0}
+.alerts{position:sticky;top:0;z-index:5}.alert{background:#c0392b;color:#fff;font-size:20px;font-weight:bold;padding:16px;border-radius:12px;margin-bottom:8px;text-align:center}.alerts button{width:100%;margin-bottom:10px;background:#fff;color:#c0392b}
 </style></head><body><main class="wrap">
 <h1>ZALA HUJRA · Orders</h1>
 <div id="login"><input id="email" type="email" placeholder="Staff email" autocomplete="username"><input id="pass" type="password" placeholder="Password" autocomplete="current-password"><button id="loginBtn" style="width:100%;margin-top:8px">Login</button><div class="err" id="err"></div></div>
-<div id="app" style="display:none"><div class="bar"><span id="count"></span><div><button id="showAll">Show served</button> <button id="logout">Logout</button></div></div><div id="list"></div></div>
+<div id="app" style="display:none"><div class="alerts" id="alerts"></div><div class="bar"><span id="count"></span><div><button id="showAll">Show served</button> <button id="logout">Logout</button></div></div><div id="list"></div></div>
 </main>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -35,7 +36,7 @@ const firebaseConfig = {
 const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
 const $=id=>document.getElementById(id);let unsub=null,first=true,showServed=false,orders=[],ctx=null;
 function beep(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.value=.25;o.start();o.stop(ctx.currentTime+.4);}catch(e){}}
-$('loginBtn').onclick=async()=>{$('err').textContent='';try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await signInWithEmailAndPassword(auth,$('email').value,$('pass').value);}catch(e){$('err').textContent=(location.protocol==='file:'?'Open this page from your https:// website link, not from a file. ':'Login failed. ')+'('+(e&&e.code?e.code:'error')+')';}};
+$('loginBtn').onclick=async()=>{try{Notification.requestPermission();}catch(e){}try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});}catch(e){}$('err').textContent='';try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await signInWithEmailAndPassword(auth,$('email').value,$('pass').value);}catch(e){$('err').textContent=(location.protocol==='file:'?'Open this page from your https:// website link, not from a file. ':'Login failed. ')+'('+(e&&e.code?e.code:'error')+')';}};
 $('logout').onclick=()=>signOut(auth);
 $('showAll').onclick=()=>{showServed=!showServed;$('showAll').textContent=showServed?'Hide served':'Show served';render();};
 onAuthStateChanged(auth,u=>{
@@ -43,8 +44,16 @@ if(unsub){unsub();unsub=null;}
 $('login').style.display=u?'none':'block';$('app').style.display=u?'block':'none';
 if(!u)return;first=true;
 unsub=onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(100)),snap=>{
-if(!first&&snap.docChanges().some(c=>c.type==='added'&&!c.doc.metadata.hasPendingWrites))beep();
+if(!first)snap.docChanges().forEach(c=>{if(c.type==='added'&&!c.doc.metadata.hasPendingWrites)onNewOrder({id:c.doc.id,...c.doc.data()});});
 first=false;orders=snap.docs.map(d=>({id:d.id,...d.data()}));render();},()=>{$('count').textContent='Could not load orders.';});});
+
+let swReg=null;const alerts=[];let alarm=null;const baseTitle=document.title;
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;}).catch(()=>{});}
+function ring(){beep();try{navigator.vibrate&&navigator.vibrate([300,150,300]);}catch(e){}}
+function showAlerts(){const b=$('alerts');b.textContent='';alerts.forEach(t=>{const d=document.createElement('div');d.className='alert';d.textContent='🔔 '+t+' से नया ऑर्डर आया है';b.appendChild(d);});
+if(alerts.length){const ok=document.createElement('button');ok.textContent='ठीक है · OK';ok.onclick=()=>{alerts.length=0;clearInterval(alarm);alarm=null;showAlerts();document.title=baseTitle;};b.appendChild(ok);}}
+function onNewOrder(o){const t='Table '+String(o.table).padStart(2,'0');alerts.push(t);showAlerts();ring();if(!alarm)alarm=setInterval(ring,5000);document.title='🔔 '+t+' · New order';
+try{if(Notification.permission==='granted'){const opt={body:t+' से ऑर्डर आया है',vibrate:[300,150,300],tag:'order-'+o.id,requireInteraction:true};if(swReg)swReg.showNotification('नया ऑर्डर · '+t,opt);else new Notification('नया ऑर्डर · '+t,opt);}}catch(e){}}
 function render(){
 const list=$('list');list.textContent='';
 const shown=orders.filter(o=>showServed||o.status!=='served');

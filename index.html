@@ -34,6 +34,10 @@ h1{font-size:clamp(34px,9vw,54px);letter-spacing:4px;margin:10px 0 4px;color:#f0
 .footer strong{display:block;font-size:20px;letter-spacing:2px;color:#f0d7ad}
 .contact{display:inline-block;margin-top:12px;padding:12px 16px;border:1px solid #c49b65;border-radius:30px;color:#f2dfc2;text-decoration:none;font:14px Arial,sans-serif}
 .note{font:12px Arial,sans-serif;color:#bba487;margin-top:14px}
+.tabs{display:flex;gap:8px;margin:8px 0}.tabs button{flex:1;padding:12px;border:1px solid #c49b65;border-radius:10px;background:#2b1d13;color:#f4dfbd;font:bold 14px Arial,sans-serif;cursor:pointer}.tabs button.on{background:#6b482d}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.card{aspect-ratio:1;border:0;border-radius:12px;background:#6b482d;color:#fff;font-size:34px;cursor:pointer}.card.up{background:#f3ead9}.card.done{background:#287b43}
+.box{background:#f3ead9;color:#382719;border-radius:16px;padding:20px;font-size:18px;line-height:1.5;min-height:140px}.mv{text-align:center;color:#d4bd9c;font:14px Arial,sans-serif;margin:10px 0}.more{display:block;width:100%;margin-top:14px;padding:14px;border:1px solid #c49b65;border-radius:14px;background:transparent;color:#f4dfbd;font:bold 15px Arial,sans-serif;cursor:pointer}
+.box img,.box iframe{width:100%;border-radius:12px;border:0;aspect-ratio:16/10;object-fit:cover}
 </style></head>
 <body><main class="wrap">
 <header class="hero"><div class="mountain">⌁ ▲ ⌁</div><h1>ZALA HUJRA</h1><div class="pashto">زلا حجرہ</div><div class="tag">TRADITION · HOSPITALITY · CULTURE</div></header>
@@ -45,6 +49,12 @@ h1{font-size:clamp(34px,9vw,54px);letter-spacing:4px;margin:10px 0 4px;color:#f0
 <button class="order" onclick="sendOrder()">Place Order · فرمایش ورکړئ</button>
 <div class="msg" id="msg" role="alert"></div>
 <div class="msg" id="summary" style="background:#1f3d27;color:#e6f5ea;white-space:pre-line"></div>
+<section id="enjoy" style="display:none"><div class="section">Enjoy the Hujra · حجرہ څخه خوند واخلئ</div>
+<div class="tabs"><button id="tg" class="on">Game</button><button id="ts">Stories</button><button id="tp">Photos</button></div>
+<div id="pg"><div class="grid" id="grid"></div><div class="mv" id="mv"></div></div>
+<div id="ps" style="display:none"><div class="box" id="story"></div><button class="more" id="nextStory">Next · بل</button></div>
+<div id="pp" style="display:none"><div class="box" id="gal"></div></div>
+<button class="more" id="more">Order more · نور فرمایش</button></section>
 <p class="hint">Choose quantities, then tap Place Order. Our staff will bring it to your table.</p>
 <footer class="footer"><strong>ZALA HUJRA · زلا حجرہ</strong><div class="note">Prices in Pakistani Rupees · بیې په پاکستانۍ روپۍ</div></footer>
 </main>
@@ -82,9 +92,28 @@ if(!window.placeOrder)throw new Error('not ready');
 await Promise.race([window.placeOrder({table:table,items:list,total:total}),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),15000))]);
 items.forEach((i,k)=>{qty[k]=0;document.getElementById('q'+k).textContent=0;});updateTotal();
 const sm=document.getElementById('summary');sm.textContent='Order received! Table '+String(table).padStart(2,'0')+' · Total Rs. '+total+'\nشکریه، ستاسو فرمایش ترلاسه شو.';sm.style.display='block';
+try{window.showEnjoy&&showEnjoy();}catch(x){}
 }catch(e){showMsg('Order could not be sent. Please try again or call our staff.');}
 btn.disabled=false;btn.style.opacity='1';}
-</script><script type="module">
+</script><script>
+const GALLERY=[];/* apni tasveerein: repository me upload karke naam yahan likhein, jaise 'photos/hujra1.jpg' */
+const VIDEOS=[];/* YouTube video ID, jaise 'dQw4w9WgXcQ' */
+const FACTS=['A hujra is a traditional Pashtun guest house where the village gathers to talk, share tea and welcome travellers.','Melmastia, or hospitality, is a core value of Pashtunwali. A guest is honoured and looked after.','Chai and qehwa are poured for every guest. A cup of tea is where a good conversation begins.','The rabab is a string instrument often heard in Pashtun music and at gatherings.','Makai roti and saag are a classic village meal, best eaten warm with friends.'];
+const E=['☕','🫖','🪕','🏔️','🍞','🌿','🔥','🌙'];let deck=[],open=[],lock=false,moves=0,found=0,si=0,gi=0,gt=null;
+const g=id=>document.getElementById(id);
+function newGame(){deck=[...E,...E].sort(()=>Math.random()-.5);open=[];lock=false;moves=0;found=0;g('mv').textContent='Match the pairs · جوړې ومومئ';const gr=g('grid');gr.textContent='';deck.forEach((e,i)=>{const b=document.createElement('button');b.className='card';b.textContent='?';b.onclick=()=>flip(i,b);gr.appendChild(b);});}
+function flip(i,b){if(lock||b.classList.contains('up')||b.classList.contains('done'))return;b.classList.add('up');b.textContent=deck[i];open.push([i,b]);if(open.length===2){moves++;lock=true;const[a,c]=open;if(deck[a[0]]===deck[c[0]]){a[1].className=c[1].className='card done';found++;open=[];lock=false;if(found===E.length)g('mv').textContent='Wah! Done in '+moves+' moves 🎉';}else setTimeout(()=>{[a,c].forEach(x=>{x[1].classList.remove('up');x[1].textContent='?';});open=[];lock=false;},800);}}
+function showStory(){g('story').textContent=FACTS[si%FACTS.length];}
+function tab(t){['g','s','p'].forEach(k=>{g('p'+k).style.display=k===t?'block':'none';g('t'+k).classList.toggle('on',k===t);});clearInterval(gt);if(t==='p')startGal();}
+function startGal(){const box=g('gal');box.textContent='';if(VIDEOS.length){const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+VIDEOS[0];f.allowFullscreen=true;box.appendChild(f);}
+if(GALLERY.length){const im=document.createElement('img');im.src=GALLERY[0];box.appendChild(im);gi=0;gt=setInterval(()=>{gi=(gi+1)%GALLERY.length;im.src=GALLERY[gi];},4000);}}
+function setMenu(v){document.querySelectorAll('#menu,.total,.hint').forEach(e=>e.style.display=v);document.querySelector('.order').style.display=v;}
+window.showEnjoy=function(){setMenu('none');g('enjoy').style.display='block';tab('g');newGame();showStory();g('enjoy').scrollIntoView({behavior:'smooth'});};
+g('tg').onclick=()=>tab('g');g('ts').onclick=()=>tab('s');g('tp').onclick=()=>tab('p');g('nextStory').onclick=()=>{si++;showStory();};
+if(!GALLERY.length&&!VIDEOS.length)g('tp').style.display='none';
+g('more').onclick=()=>{g('enjoy').style.display='none';clearInterval(gt);setMenu('');document.getElementById('summary').style.display='none';window.scrollTo({top:0,behavior:'smooth'});};
+</script>
+<script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getFirestore,collection,addDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const firebaseConfig = {
